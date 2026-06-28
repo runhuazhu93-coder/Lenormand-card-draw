@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lenormand Card Drawer</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Lato:wght@300;400;700&display=swap');
+
+        :root {
+            --purple-light: #EDE7F6;
+            --purple-mid:   #9370DB;
+            --purple-dark:  #4B0082;
+            --purple-deep:  #2E0050;
+            --gold:         #C9A84C;
+            --gold-light:   #F0D080;
+            --cream:        #FAF8F3;
+            --slate:        #F4F1FA;
+            --card-w:       80px;
+            --card-h:       124px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Lato', sans-serif;
+            background: linear-gradient(160deg, #1a0030 0%, #2d0060 50%, #1a0030 100%);
+            min-height: 100vh;
+            color: #eee;
+            padding: 24px 16px 60px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 28px;
+        }
+
+        /* ── Header ── */
+        header {
+            text-align: center;
+        }
+        header h1 {
+            font-family: 'Cinzel', serif;
+            font-size: clamp(1.5rem, 4vw, 2.4rem);
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            background: linear-gradient(135deg, var(--gold-light), var(--gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: none;
+        }
+        header p {
+            margin-top: 6px;
+            font-size: 0.85rem;
+            color: #b8a8d0;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        /* ── Controls ── */
+        .controls {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(201,168,76,0.25);
+            border-radius: 12px;
+            padding: 14px 22px;
+            backdrop-filter: blur(8px);
+        }
+
+        .controls label {
+            font-family: 'Cinzel', serif;
+            font-size: 0.8rem;
+            color: var(--gold-light);
+            letter-spacing: 0.06em;
+            white-space: nowrap;
+        }
+
+        select {
+            padding: 9px 14px;
+            font-family: 'Lato', sans-serif;
+            font-size: 0.9rem;
+            border-radius: 8px;
+            border: 1px solid rgba(201,168,76,0.4);
+            background: rgba(46,0,80,0.6);
+            color: #e8d8ff;
+            cursor: pointer;
+            outline: none;
+            appearance: none;
+            padding-right: 32px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23C9A84C' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+        }
+
+        select:focus { border-color: var(--gold); }
+
+        .btn {
+            padding: 9px 20px;
+            font-family: 'Cinzel', serif;
+            font-size: 0.82rem;
+            letter-spacing: 0.06em;
+            border-radius: 8px;
+            border: 1px solid var(--gold);
+            background: linear-gradient(135deg, rgba(201,168,76,0.2), rgba(201,168,76,0.05));
+            color: var(--gold-light);
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            white-space: nowrap;
+        }
+        .btn:hover {
+            background: linear-gradient(135deg, rgba(201,168,76,0.4), rgba(201,168,76,0.15));
+            transform: translateY(-1px);
+        }
+        .btn:active { transform: translateY(0); }
+
+        /* ── Spread panel ── */
+        .spread-panel {
+            width: 100%;
+            max-width: 860px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(201,168,76,0.2);
+            border-radius: 16px;
+            padding: 28px 20px;
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            min-height: 260px;
+        }
+
+        .spread-label {
+            font-family: 'Cinzel', serif;
+            font-size: 0.72rem;
+            color: var(--gold);
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            opacity: 0.75;
+        }
+
+        #spread-grid {
+            display: grid;
+            gap: 14px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* grid templates */
+        #spread-grid.layout-1     { grid-template-columns: var(--card-w); }
+        #spread-grid.layout-3     { grid-template-columns: repeat(3, var(--card-w)); }
+        #spread-grid.layout-5     { grid-template-columns: repeat(5, var(--card-w)); }
+        #spread-grid.layout-cross { grid-template-columns: repeat(3, var(--card-w)); grid-template-rows: repeat(3, var(--card-h)); }
+        #spread-grid.layout-9     { grid-template-columns: repeat(3, var(--card-w)); grid-template-rows: repeat(3, var(--card-h)); }
+
+        /* ── Slot ── */
+        .slot {
+            width: var(--card-w);
+            height: var(--card-h);
+            border: 2px dashed rgba(201,168,76,0.35);
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 4px;
+            color: rgba(201,168,76,0.4);
+            font-size: 0.62rem;
+            font-family: 'Cinzel', serif;
+            letter-spacing: 0.05em;
+            text-align: center;
+            line-height: 1.3;
+            transition: border-color 0.2s, background 0.2s;
+            perspective: 600px;
+        }
+        .slot.filled { border-style: none; background: transparent; }
+        .slot.hidden-slot { opacity: 0; pointer-events: none; }
+
+        /* ── 3D Card Flip Container ── */
+        .card-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+        
+        .card-container.flipped {
+            transform: rotateY(180deg);
+        }
+
+        /* ── Card Face Base ── */
+        .card-face {
+            position: absolute;
+            inset: 0;
+            border-radius: 10px;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 4px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        /* ── Card Front (Your custom images) ── */
+        .card-face.front {
+            border: 2px solid var(--purple-mid);
+            background: #000;
+            transform: rotateY(180deg);
+            padding: 0; /* Ensures full bleeding for images */
+        }
+
+        /* ── Card Back (Decorative back) ── */
+        .card-face.back {
+            border: 2px solid var(--gold);
+            background: 
+                radial-gradient(var(--gold) 15%, transparent 16%) 0 0,
+                radial-gradient(var(--gold) 15%, transparent 16%) 8px 8px,
+                radial-gradient(rgba(255,255,255,0.1) 15%, transparent 20%) 0 1px,
+                radial-gradient(rgba(255,255,255,0.1) 15%, transparent 20%) 8px 9px;
+            background-color: var(--purple-deep);
+            background-size: 16px 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .card-face.back::after {
+            content: '✦';
+            font-size: 1.2rem;
+            color: var(--gold-light);
+            text-shadow: 0 0 4px rgba(201,168,76,0.6);
+        }
+
+        /* ── Deck Grid Interaction ── */
+        .deck-card-wrapper {
+            width: var(--card-w);
+            height: var(--card-h);
+            perspective: 600px;
+        }
+        .deck-card-wrapper .card-container {
+            cursor: pointer;
+        }
+        .deck-card-wrapper .card-container:hover {
+            transform: translateY(-6px) scale(1.04);
+            z-index: 10;
+        }
+        .deck-card-wrapper .card-container:hover .card-face.back {
+            border-color: var(--gold-light);
+            box-shadow: 0 10px 24px rgba(147,112,219,0.45);
+        }
+
+        .deck-card-wrapper.drawn {
+            opacity: 0.25;
+            pointer-events: none;
+            filter: grayscale(0.6);
+        }
+
+        /* ── Deck section ── */
+        .deck-section {
+            width: 100%;
+            max-width: 1040px;
+        }
+
+        .section-heading {
+            font-family: 'Cinzel', serif;
+            font-size: 0.75rem;
+            letter-spacing: 0.14em;
+            color: var(--gold);
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            opacity: 0.8;
+        }
+
+        #deck-container {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 8px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(201,168,76,0.15);
+            border-radius: 16px;
+            padding: 18px 14px;
+        }
+
+        @media (max-width: 900px) {
+            #deck-container { grid-template-columns: repeat(9, 1fr); }
+        }
+        @media (max-width: 640px) {
+            #deck-container { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+            :root { --card-w: 68px; --card-h: 106px; }
+        }
+        @media (max-width: 440px) {
+            #deck-container { grid-template-columns: repeat(4, 1fr); gap: 5px; }
+            :root { --card-w: 62px; --card-h: 96px; }
+        }
+
+        /* ── AI section ── */
+        .ai-section {
+            width: 100%;
+            max-width: 860px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(201,168,76,0.18);
+            border-radius: 16px;
+            padding: 22px 24px;
+            backdrop-filter: blur(8px);
+        }
+
+        .ai-section h3 {
+            font-family: 'Cinzel', serif;
+            font-size: 0.9rem;
+            letter-spacing: 0.08em;
+            color: var(--gold-light);
+            margin-bottom: 14px;
+        }
+
+        #ai-output {
+            background: rgba(0,0,0,0.25);
+            border-left: 3px solid var(--gold);
+            border-radius: 0 8px 8px 0;
+            padding: 14px 16px;
+            min-height: 60px;
+            margin-top: 14px;
+            font-size: 0.88rem;
+            color: #d0c0f0;
+            line-height: 1.65;
+            white-space: pre-line;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>✦ Lenormand Oracle ✦</h1>
+        <p>Choose a spread · click a face-down card to draw · click it again in the spread to reveal</p>
+    </header>
+
+    <div class="controls">
+        <label for="spread-select">Spread Type</label>
+        <select id="spread-select" onchange="initSpread()">
+            <option value="1">1-Card Spread — Core</option>
+            <option value="3">3-Card Spread — Past / Present / Future</option>
+            <option value="5">5-Card Spread — Linear</option>
+            <option value="cross">5-Card Spread — Cross (+)</option>
+            <option value="9">9-Card Spread — 3 × 3 Grid</option>
+        </select>
+        <button class="btn" onclick="resetSystem()">⟳ Shuffle &amp; Reset</button>
+    </div>
+
+    <div class="spread-panel">
+        <div class="spread-label" id="spread-title">1-Card Spread — Core</div>
+        <div id="spread-grid" class="layout-1"></div>
+    </div>
+
+    <div class="deck-section">
+        <div class="section-heading">Full Deck — 36 Cards (Face-Down)</div>
+        <div id="deck-container"></div>
+    </div>
+
+    <div class="ai-section">
+        <h3>✧ AI Reading Interface</h3>
+        <button class="btn" onclick="callAIInterpret()">Send Current Spread to AI</button>
+        <div id="ai-output">Click the button above to send your spread for interpretation. This panel is ready to be connected to any language model API.</div>
+    </div>
+
+<script>
+    // ── Static Card Data ──
+    const lenormandDeck = [
+        { id:  1, name: "Rider" },      { id:  2, name: "Clover" },     { id:  3, name: "Ship" },
+        { id:  4, name: "House" },      { id:  5, name: "Tree" },       { id:  6, name: "Clouds" },
+        { id:  7, name: "Snake" },      { id:  8, name: "Coffin" },     { id:  9, name: "Bouquet" },
+        { id: 10, name: "Scythe" },     { id: 11, name: "Whip" },       { id: 12, name: "Birds" },
+        { id: 13, name: "Child" },      { id: 14, name: "Fox" },        { id: 15, name: "Bear" },
+        { id: 16, name: "Stars" },      { id: 17, name: "Stork" },      { id: 18, name: "Dog" },
+        { id: 19, name: "Tower" },      { id: 20, name: "Garden" },     { id: 21, name: "Mountain" },
+        { id: 22, name: "Crossroads" }, { id: 23, name: "Mice" },       { id: 24, name: "Heart" },
+        { id: 25, name: "Ring" },       { id: 26, name: "Book" },       { id: 27, name: "Letter" },
+        { id: 28, name: "Man" },        { id: 29, name: "Woman" },      { id: 30, name: "Lily" },
+        { id: 31, name: "Sun" },        { id: 32, name: "Moon" },       { id: 33, name: "Key" },
+        { id: 34, name: "Fish" },       { id: 35, name: "Anchor" },     { id: 36, name: "Cross" }
+    ];
+
+    const SPREADS = {
+        "1":     { label: "1-Card Spread — Core",                        slots: ["Core"] },
+        "3":     { label: "3-Card Spread — Past · Present · Future",    slots: ["Past", "Present", "Future"] },
+        "5":     { label: "5-Card Spread — Linear",                      slots: ["1", "2", "3", "4", "5"] },
+        "cross": { label: "5-Card Cross Spread",
+                   slots: ["", "Above", "", "Left", "Center", "Right", "", "Below", ""] },
+        "9":     { label: "9-Card Grand Tableau (3×3)",
+                   slots: ["1","2","3","4","5","6","7","8","9"] },
+    };
+
+    let shuffledDeck = []; // 🌟 This will store the randomly shuffled deck
+    let drawnIds = new Set();
+    let spreadSlots = []; 
+    let currentSpreadKey = "1";
+
+    // ── 🌟 Shuffling Algorithm (Fisher-Yates) ──
+    function shuffleDeck() {
+        shuffledDeck = [...lenormandDeck];
+        for (let i = shuffledDeck.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffledDeck[i], shuffledDeck[j]] = [shuffledDeck[j], shuffledDeck[i]];
+        }
+    }
+
+    // ── Build the deck from the SHUFFLED list ──
+    function buildDeck() {
+        const container = document.getElementById("deck-container");
+        container.innerHTML = "";
+        
+        // Loop through the shuffled array instead of the static database
+        shuffledDeck.forEach(card => {
+            const wrapper = document.createElement("div");
+            wrapper.className = "deck-card-wrapper";
+            wrapper.id = `deck-card-${card.id}`;
+            
+            const containerEl = document.createElement("div");
+            containerEl.className = "card-container";
+            
+            const backFace = document.createElement("div");
+            backFace.className = "card-face back";
+            
+            containerEl.appendChild(backFace);
+            wrapper.appendChild(containerEl);
+            
+            wrapper.onclick = () => drawCard(card.id);
+            if (drawnIds.has(card.id)) wrapper.classList.add("drawn");
+            
+            container.appendChild(wrapper);
+        });
+    }
+
+    // ── Create 3D HTML containing your uploaded image ──
+   function create3DCardHTML(card) {
+    return `
+        <div class="card-container" id="spread-card-${card.id}">
+            <div class="card-face back"></div>
+            
+            <div class="card-face front">
+                <img src="img/${card.id}.png" alt="${card.name}" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+            </div>
+        </div>
+    `;
+}
+
+    // ── Init spread structures ──
+    function initSpread() {
+        currentSpreadKey = document.getElementById("spread-select").value;
+        const cfg = SPREADS[currentSpreadKey];
+        const grid = document.getElementById("spread-grid");
+        const title = document.getElementById("spread-title");
+
+        title.textContent = cfg.label;
+
+        grid.className = "";
+        if (currentSpreadKey === "cross" || currentSpreadKey === "9") {
+            grid.classList.add("layout-" + (currentSpreadKey === "9" ? "9" : "cross"));
+        } else {
+            grid.classList.add("layout-" + currentSpreadKey);
+        }
+
+        grid.innerHTML = "";
+        spreadSlots = [];
+
+        cfg.slots.forEach((label, i) => {
+            if (currentSpreadKey === "cross" && [0,2,6,8].includes(i)) {
+                const filler = document.createElement("div");
+                filler.className = "slot hidden-slot";
+                grid.appendChild(filler);
+                return;
+            }
+            const slot = document.createElement("div");
+            slot.className = "slot";
+            slot.innerHTML = label ? `<span>${label}</span>` : "";
+            grid.appendChild(slot);
+            spreadSlots.push({ el: slot, filled: false, cardId: null, revealed: false });
+        });
+    }
+
+    // ── Draw card into spread (Lands Face-Down) ──
+    function drawCard(cardId) {
+        if (drawnIds.has(cardId)) return;
+        const nextSlot = spreadSlots.find(s => !s.filled);
+        if (!nextSlot) {
+            alert("All spread slots are filled! Reset to start over.");
+            return;
+        }
+        
+        drawnIds.add(cardId);
+        const card = lenormandDeck.find(c => c.id === cardId);
+        
+        nextSlot.el.className = "slot filled";
+        nextSlot.el.innerHTML = create3DCardHTML(card);
+        nextSlot.filled = true;
+        nextSlot.cardId = card.id;
+        nextSlot.revealed = false;
+
+        const cardContainer = nextSlot.el.querySelector('.card-container');
+        cardContainer.onclick = (e) => {
+            e.stopPropagation(); 
+            revealCard(nextSlot, cardContainer);
+        };
+
+        const deckEl = document.getElementById(`deck-card-${cardId}`);
+        if (deckEl) deckEl.classList.add("drawn");
+    }
+
+    function revealCard(slot, containerEl) {
+        if (slot.revealed) return; 
+        containerEl.classList.add('flipped');
+        slot.revealed = true;
+    }
+
+    // ── ⟳ Shuffle & Reset Trigger ──
+    function resetSystem() {
+        drawnIds.clear();
+        shuffleDeck(); // 🌟 Re-run the shuffle engine to get new random sequences
+        initSpread();
+        buildDeck();   // 🌟 Render the layout using the freshly scrambled array
+        document.getElementById("ai-output").textContent =
+            "Click the button above to send your spread for interpretation. This panel is ready to be connected to any language model API.";
+    }
+
+    // ── Init on first boot up ──
+    shuffleDeck(); // 🌟 Initial boot-up shuffle
+    buildDeck();
+    initSpread();
+</script>
+</body>
+</html>
